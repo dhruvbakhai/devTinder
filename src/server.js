@@ -2,6 +2,7 @@ require("dotenv").config();
 const app = require("./app");
 const { connectDB } = require("./config/database");
 const User = require("./models/user");
+const ConnectionRequest = require("./models/connectionRequest");
 
 const PORT = process.env.PORT || 7777;
 
@@ -11,8 +12,9 @@ async function startServer() {
   }
 
   await connectDB();
-  // Waits for the unique email index, so two accounts can't share an email.
+  // Waits for the unique indexes, because they stop duplicate accounts and requests.
   await User.init();
+  await ConnectionRequest.init();
 
   app.listen(PORT, () => {
     console.log(`Server is listening on port ${PORT}...`);

@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const request = require("supertest");
 const app = require("../src/app");
 const User = require("../src/models/user");
+const ConnectionRequest = require("../src/models/connectionRequest");
 
 process.env.JWT_SECRET = "only-for-tests-only-for-tests-only-for-tests";
 
@@ -18,6 +19,7 @@ async function startDatabase() {
   // Always use our own database name, because clearDatabase deletes everything in it.
   await mongoose.connect(uri, { dbName: "devtinder-tests" });
   await User.init();
+  await ConnectionRequest.init();
 }
 
 async function clearDatabase() {
