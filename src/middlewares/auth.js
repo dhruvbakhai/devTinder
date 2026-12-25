@@ -16,7 +16,7 @@ const userAuthentication = async (req, res, next) => {
   }
 
   const user = await User.findById(decoded._id);
-  if (!user) {
+  if (!user || user.tokenVersion !== decoded.version) {
     throw new AppError(401, "Please log in again");
   }
 

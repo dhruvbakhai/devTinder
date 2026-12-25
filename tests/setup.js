@@ -1,5 +1,7 @@
 // Starts a throwaway database for the tests. It never touches your real one.
 const mongoose = require("mongoose");
+const request = require("supertest");
+const app = require("../src/app");
 const User = require("../src/models/user");
 
 process.env.JWT_SECRET = "only-for-tests-only-for-tests-only-for-tests";
@@ -29,4 +31,24 @@ async function stopDatabase() {
   if (memoryServer) await memoryServer.stop();
 }
 
-module.exports = { startDatabase, clearDatabase, stopDatabase };
+const PASSWORD = "Strong#123";
+
+// Signs up and logs in a user. The agent keeps the login cookie.
+async function createUser(firstName) {
+  const email = `${firstName.toLowerCase()}@example.com`;
+  const agent = request.agent(app);
+  const res = await agent
+    .post("/signup")
+    .send({ firstName, email, password: PASSWORD })
+    .expect(201);
+  await agent.post("/login").send({ email, password: PASSWORD }).expect(200);
+  return { agent, email, id: res.body.user.id };
+}
+
+module.exports = {
+  PASSWORD,
+  createUser,
+  startDatabase,
+  clearDatabase,
+  stopDatabase,
+};
