@@ -1,20 +1,23 @@
 const validator = require("validator");
+const AppError = require("./AppError");
 
-function validateUser(user) {
-  if (!validator.isEmail(user.email)) {
-    throw new Error("Enter valid email");
+function validateEmail(email) {
+  if (typeof email !== "string" || !validator.isEmail(email.trim())) {
+    throw new AppError(400, "Enter a valid email");
   }
-  // { minLength: 8, minLowercase: 1, minUppercase: 1, minNumbers: 1, minSymbols: 1, returnScore: false, pointsPerUnique: 1, pointsPerRepeat: 0.5, pointsForContainingLower: 10, pointsForContainingUpper: 10, pointsForContainingNumber: 10, pointsForContainingSymbol: 10 }
-  // } else if (
-  //   !validator.isStrongPassword(user.password, {
-  //     minLength: 4,
-
-  //   })
-  // ) {
-  //   throw new Error("Enter valid password");
-  // }
-
-  return true;
 }
 
-module.exports = { validateUser };
+function validatePassword(password) {
+  if (typeof password !== "string" || !validator.isStrongPassword(password)) {
+    throw new AppError(
+      400,
+      "Password needs 8 characters, with an upper case letter, a lower case letter, a number and a symbol",
+    );
+  }
+  // bcrypt reads only the first 72 bytes.
+  if (Buffer.byteLength(password) > 72) {
+    throw new AppError(400, "Password is too long");
+  }
+}
+
+module.exports = { validateEmail, validatePassword };

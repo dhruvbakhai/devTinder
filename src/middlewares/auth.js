@@ -1,24 +1,27 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/user");
+const AppError = require("../utils/AppError");
 
 const userAuthentication = async (req, res, next) => {
-  try {
-    const { token } = req.cookies;
-    if (!token) {
-      throw new Error("Token Not Found!");
-    }
-    const decodedObj = await jwt.verify(token, "DevTinder");
-    const user = await User.findOne({ _id: decodedObj._id });
-    req.user = user;
-    if (!user) {
-      throw new Error("Invalid token");
-    }
-
-    next();
-  } catch (error) {
-    console.error(error);
-    throw new Error(error.message);
+  const { token } = req.cookies;
+  if (!token) {
+    throw new AppError(401, "Please log in");
   }
+
+  let decoded;
+  try {
+    decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
+  } catch (error) {
+    throw new AppError(401, "Please log in again");
+  }
+
+  const user = await User.findById(decoded._id);
+  if (!user) {
+    throw new AppError(401, "Please log in again");
+  }
+
+  req.user = user;
+  next();
 };
 
 module.exports = { userAuthentication };
