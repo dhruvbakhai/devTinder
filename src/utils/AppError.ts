@@ -1,9 +1,11 @@
 // An error with a message that is safe to show to the user.
 class AppError extends Error {
-  constructor(status, message) {
+  status: number;
+
+  constructor(status: number, message: string) {
     super(message);
     this.status = status;
   }
 }
 
-module.exports = AppError;
+export default AppError;

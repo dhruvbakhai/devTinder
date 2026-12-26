@@ -1,13 +1,15 @@
-const validator = require("validator");
-const AppError = require("./AppError");
+import validator from "validator";
+import AppError from "./AppError.ts";
 
-function validateEmail(email) {
+// Request values are "unknown" until checked. "asserts" tells TypeScript that
+// the value is a string once the function returns.
+function validateEmail(email: unknown): asserts email is string {
   if (typeof email !== "string" || !validator.isEmail(email.trim())) {
     throw new AppError(400, "Enter a valid email");
   }
 }
 
-function validatePassword(password) {
+function validatePassword(password: unknown): asserts password is string {
   if (typeof password !== "string" || !validator.isStrongPassword(password)) {
     throw new AppError(
       400,
@@ -20,4 +22,4 @@ function validatePassword(password) {
   }
 }
 
-module.exports = { validateEmail, validatePassword };
+export { validateEmail, validatePassword };
