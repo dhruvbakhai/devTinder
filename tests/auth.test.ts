@@ -1,10 +1,11 @@
-const { test, before, beforeEach, after } = require("node:test");
-const assert = require("node:assert/strict");
-const request = require("supertest");
-const jwt = require("jsonwebtoken");
-const { startDatabase, clearDatabase, stopDatabase } = require("./setup");
-const app = require("../src/app");
-const User = require("../src/models/user");
+import { test, before, beforeEach, after } from "node:test";
+import assert from "node:assert/strict";
+import request from "supertest";
+import jwt from "jsonwebtoken";
+import { startDatabase, clearDatabase, stopDatabase } from "./setup.ts";
+import app from "../src/app.ts";
+import User from "../src/models/user.ts";
+import { getJwtSecret } from "../src/utils/jwtSecret.ts";
 
 const asha = { firstName: "Asha", email: "asha@example.com", password: "Strong#123", age: 25 };
 
@@ -18,6 +19,7 @@ test("signup saves a hashed password and never returns it", async () => {
   assert.equal(res.body.user.password, undefined);
 
   const saved = await User.findOne({ email: asha.email }).select("+password");
+  assert.ok(saved);
   assert.notEqual(saved.password, asha.password);
   assert.equal(await saved.validatePassword(asha.password), true);
 });
@@ -94,7 +96,7 @@ test("login refuses a MongoDB query in place of text", async () => {
 test("profile refuses a missing, fake or expired token", async () => {
   const { body } = await request(app).post("/signup").send(asha);
   const fake = jwt.sign({ _id: body.user.id }, "DevTinder");
-  const expired = jwt.sign({ _id: body.user.id }, process.env.JWT_SECRET, { expiresIn: -1 });
+  const expired = jwt.sign({ _id: body.user.id }, getJwtSecret(), { expiresIn: -1 });
 
   await request(app).get("/profile").expect(401);
   await request(app).get("/profile").set("Cookie", `token=${fake}`).expect(401);
