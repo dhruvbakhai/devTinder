@@ -73,6 +73,10 @@ The backend puts the login token in an `httpOnly` cookie, which JavaScript in th
 In development, Vite forwards every `/api` call to the backend, so the browser sees one site and CORS isn't needed.
 In production, the server that hosts the frontend must forward `/api` in the same way.
 
+Changing your password logs out your other devices.
+After 10 failed logins from one IP address, login is blocked for 15 minutes. Behind a proxy in production, set Express's
+[`trust proxy`](https://expressjs.com/en/guide/behind-proxies.html), or all visitors count as one address.
+
 ## Screenshots
 
 | Log in | Requests |

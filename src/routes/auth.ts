@@ -1,20 +1,13 @@
-import express, { type CookieOptions } from "express";
+import express from "express";
 import bcrypt from "bcryptjs";
 import User from "../models/user.ts";
 import AppError from "../utils/AppError.ts";
+import { limitFailedLogins } from "../middlewares/rateLimit.ts";
+import { clearLoginCookie, setLoginCookie } from "../utils/loginCookie.ts";
 import { isDuplicateKeyError } from "../utils/isDuplicateKeyError.ts";
 import { validateEmail, validatePassword } from "../utils/validateUser.ts";
 
 const router = express.Router();
-
-const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
-
-// Same options to set and to clear the cookie, or the browser keeps it.
-const cookieOptions: CookieOptions = {
-  httpOnly: true, // JavaScript in the browser can't read it
-  sameSite: "lax",
-  secure: process.env.NODE_ENV === "production", // HTTPS only when live
-};
 
 router.post("/signup", async (req, res) => {
   // Pick only the fields we allow, so nobody can save extra ones.
@@ -38,7 +31,7 @@ router.post("/signup", async (req, res) => {
   res.status(201).json({ user: user.toProfile() });
 });
 
-router.post("/login", async (req, res) => {
+router.post("/login", limitFailedLogins, async (req, res) => {
   const { email, password } = req.body || {};
   if (typeof email !== "string" || typeof password !== "string") {
     throw new AppError(400, "Enter your email and password");
@@ -51,12 +44,12 @@ router.post("/login", async (req, res) => {
     throw new AppError(401, "Wrong email or password");
   }
 
-  res.cookie("token", user.getJWT(), { ...cookieOptions, maxAge: SEVEN_DAYS });
+  setLoginCookie(res, user);
   res.json({ user: user.toProfile() });
 });
 
 router.post("/logout", (_req, res) => {
-  res.clearCookie("token", cookieOptions);
+  clearLoginCookie(res);
   res.json({ message: "Logged out" });
 });
 

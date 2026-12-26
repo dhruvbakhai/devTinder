@@ -27,8 +27,13 @@ const userAuthentication: RequestHandler = async (req, _res, next) => {
     throw new AppError(401, "Please log in again");
   }
 
-  const user = typeof decoded === "string" ? null : await User.findById(decoded._id);
-  if (!user) {
+  if (typeof decoded === "string") {
+    throw new AppError(401, "Please log in again");
+  }
+
+  const user = await User.findById(decoded._id);
+  // An old version means the password was changed after this login.
+  if (!user || user.tokenVersion !== decoded.version) {
     throw new AppError(401, "Please log in again");
   }
 

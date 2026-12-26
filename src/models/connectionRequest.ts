@@ -12,13 +12,23 @@ const connectionRequestSchema = new mongoose.Schema(
       required: true,
       enum: { values: ["ignored", "interested", "accepted", "rejected"], message: "Wrong status" },
     },
+    // The two user ids in sorted order: the same for A to B and for B to A.
+    // The unique index then allows only one request between two people,
+    // even if both swipe at the same moment.
+    pairKey: {
+      type: String,
+      required: true,
+      unique: true,
+      default() {
+        return [String(this.fromUserId), String(this.toUserId)].sort().join("_");
+      },
+    },
   },
   { timestamps: true },
 );
 
-// A user can send only one request to the same person.
-connectionRequestSchema.index({ fromUserId: 1, toUserId: 1 }, { unique: true });
 // Makes "requests sent to me" and "my connections" fast.
 connectionRequestSchema.index({ toUserId: 1, status: 1 });
+connectionRequestSchema.index({ fromUserId: 1, status: 1 });
 
 export default mongoose.model("ConnectionRequest", connectionRequestSchema);

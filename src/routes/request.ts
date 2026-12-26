@@ -26,22 +26,11 @@ router.post<{ status: string; toUserId: string }>("/send/:status/:toUserId", use
     throw new AppError(404, "User not found");
   }
 
-  // Stop a second request in either direction between the same two people.
-  const existing = await ConnectionRequest.exists({
-    $or: [
-      { fromUserId, toUserId },
-      { fromUserId: toUserId, toUserId: fromUserId },
-    ],
-  });
-  if (existing) {
-    throw new AppError(409, "A request between you two already exists");
-  }
-
   let connectionRequest;
   try {
     connectionRequest = await ConnectionRequest.create({ fromUserId, toUserId, status });
   } catch (error) {
-    // Two clicks at the same moment: the unique index refuses the second one.
+    // The unique pairKey refuses a second request, whoever sends it.
     if (isDuplicateKeyError(error)) {
       throw new AppError(409, "A request between you two already exists");
     }

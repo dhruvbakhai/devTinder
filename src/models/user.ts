@@ -36,12 +36,14 @@ const userSchema = new mongoose.Schema(
       type: [{ type: String, trim: true, maxLength: [30, "A skill is too long"] }],
       validate: { validator: (list: string[]) => list.length <= 10, message: "Add at most 10 skills" },
     },
+    // Goes up when the password changes, so older login tokens stop working.
+    tokenVersion: { type: Number, required: true, default: 0 },
   },
   {
     timestamps: true,
     methods: {
       getJWT() {
-        return jwt.sign({ _id: this.id }, getJwtSecret(), { expiresIn: "7d" });
+        return jwt.sign({ _id: this.id, version: this.tokenVersion }, getJwtSecret(), { expiresIn: "7d" });
       },
 
       validatePassword(passwordInputByUser: string) {

@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { userAuthentication } from "../middlewares/auth.ts";
 import User from "../models/user.ts";
 import AppError from "../utils/AppError.ts";
+import { setLoginCookie } from "../utils/loginCookie.ts";
 import { validatePassword } from "../utils/validateUser.ts";
 
 const router = express.Router();
@@ -54,7 +55,10 @@ router.patch("/password", userAuthentication, async (req, res) => {
   }
 
   user.password = await bcrypt.hash(newPassword, 10);
+  user.tokenVersion += 1; // logs out every other device
   await user.save();
+
+  setLoginCookie(res, user); // keeps this device logged in
 
   res.json({ message: "Password changed" });
 });

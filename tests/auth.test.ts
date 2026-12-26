@@ -95,8 +95,8 @@ test("login refuses a MongoDB query in place of text", async () => {
 
 test("profile refuses a missing, fake or expired token", async () => {
   const { body } = await request(app).post("/signup").send(asha);
-  const fake = jwt.sign({ _id: body.user.id }, "DevTinder");
-  const expired = jwt.sign({ _id: body.user.id }, getJwtSecret(), { expiresIn: -1 });
+  const fake = jwt.sign({ _id: body.user.id, version: 0 }, "DevTinder");
+  const expired = jwt.sign({ _id: body.user.id, version: 0 }, getJwtSecret(), { expiresIn: -1 });
 
   await request(app).get("/profile").expect(401);
   await request(app).get("/profile").set("Cookie", `token=${fake}`).expect(401);

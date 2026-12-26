@@ -11,7 +11,7 @@ async function startServer() {
   getJwtSecret(); // Stops here if the secret is missing or too short.
   await connectDB();
   // Waits for the unique indexes, so two accounts can't share an email
-  // and one person can't send two requests to the same user.
+  // and two people can't have two requests between them.
   await User.init();
   await ConnectionRequest.init();
 

@@ -70,6 +70,29 @@ test("change password needs the current password, then the new one works", async
   await request(app).post("/login").send({ email: "asha@example.com", password: "Newer#456" }).expect(200);
 });
 
+test("changing the password logs out other devices, but not this one", async () => {
+  const asha = await loggedInUser("Asha");
+  const phone = request.agent(app);
+  await phone.post("/login").send({ email: "asha@example.com", password: "Strong#123" }).expect(200);
+
+  await asha.agent
+    .patch("/profile/password")
+    .send({ currentPassword: "Strong#123", newPassword: "Newer#456" })
+    .expect(200);
+  await asha.agent.get("/profile").expect(200);
+  await phone.get("/profile").expect(401);
+});
+
+test("two people swiping on each other at the same moment make one request", async () => {
+  const asha = await loggedInUser("Asha");
+  const ben = await loggedInUser("Ben");
+  const results = await Promise.all([
+    asha.agent.post(`/request/send/interested/${ben.id}`),
+    ben.agent.post(`/request/send/interested/${asha.id}`),
+  ]);
+  assert.deepEqual(results.map((res) => res.status).sort(), [201, 409]);
+});
+
 test("feed hides me, people I swiped on and people who swiped on me, and pages with a cursor", async () => {
   const asha = await loggedInUser("Asha");
   const ben = await loggedInUser("Ben");
